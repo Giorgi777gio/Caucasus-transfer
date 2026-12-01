@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Caucasus Transfer",
-  "short_name": "Caucasus",
-  "description": "Book transfers across Georgia and the Caucasus.",
+  "name": "Caucasus Transfer & Tour",
+  "short_name": "Caucasus Tour",
+  "description": "Caucasus Transfer & Tour — transfers and journeys across Georgia and the Caucasus.",
   "lang": "ka",
   "start_url": "./?source=installed-app",
   "scope": "./",
@@ -12,22 +12,10 @@
   "theme_color": "#10283d",
   "icons": [
     {
-      "src": "./icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
