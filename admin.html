@@ -127,7 +127,7 @@ async function loadDrivers(){
     if(signedError){line.textContent=label+': ошибка доступа ('+signedError.message+')';}
     else {
      const link=document.createElement('a');link.href=signed.signedUrl;link.target='_blank';link.rel='noopener';link.textContent='Открыть: '+label;line.appendChild(link);
-     if(/\\.(jpe?g|png|webp)$/i.test(path)){const img=document.createElement('img');img.src=signed.signedUrl;img.alt=label;img.loading='lazy';img.style.cssText='display:block;max-width:180px;max-height:140px;object-fit:contain;margin-top:6px;border-radius:8px';line.appendChild(img);}
+     if(/\.(jpe?g|png|webp)$/i.test(path)){const img=document.createElement('img');img.src=signed.signedUrl;img.alt=label;img.loading='lazy';img.style.cssText='display:block;max-width:180px;max-height:140px;object-fit:contain;margin-top:6px;border-radius:8px';line.appendChild(img);}
     }
    }
    docs.appendChild(line);
