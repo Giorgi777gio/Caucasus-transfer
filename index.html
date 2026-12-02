@@ -408,7 +408,14 @@ async function ensureDriverProfile(user) {
   user_id:user.id, name:m.name || '', phone:m.phone || '', car:m.car || '',
   seats:m.seats || '', city:m.city || null, status:'pending', approved:false
  }).select('id,status,approved').single();
- if (insertError) throw insertError;
+ if (insertError) {
+  if(insertError.code==='23505') {
+   const {data:created,error:retryError}=await authClient.from('drivers').select('id,status,approved').eq('user_id',user.id).maybeSingle();
+   if(retryError) throw retryError;
+   if(created){logoutButton.classList.remove('hidden');return created;}
+  }
+  throw insertError;
+ }
  logoutButton.classList.remove('hidden'); return inserted;
 }
 async function uploadDriverDocuments(user, items) {
@@ -491,7 +498,7 @@ authClient.auth.onAuthStateChange(async (event, session) => {
  loadDriverApplications().catch(error => showAdminMessage(error.message,true));
  loadDriverOrders().catch(error => { driverOrdersSection.classList.remove('hidden'); driverOrdersMessage.textContent=error.message; });
  if (event === 'SIGNED_IN' && session && session.user) {
-  try { await ensureDriverProfile(session.user); }
+  try { await ensureDriverProfile(session.user); await loadDriverOrders(); }
   catch(error) { console.error(error); showDriverMessage('Вход выполнен, но не удалось загрузить анкету: '+error.message,true); }
  }
 });
