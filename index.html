@@ -384,8 +384,8 @@ applicationsBox.addEventListener('click', async e => {
  const rejectId = e.target.closest('[data-reject]')?.dataset.reject;
  const id = approveId || rejectId;
  if (!id) return;
- const update = approveId ? {approved:true,status:'approved'} : {approved:false,status:'rejected'};
- const {error} = await authClient.from('drivers').update(update).eq('id',id);
+ const status = approveId ? 'approved' : 'rejected';
+ const {error} = await authClient.rpc('admin_set_driver_status',{p_driver_id:Number(id),p_status:status});
  if (error) { showAdminMessage('Не удалось изменить статус: '+error.message,true); return; }
  showAdminMessage(approveId ? 'Водитель подтверждён.' : 'Анкета отклонена.');
  await loadDriverApplications();
