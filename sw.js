@@ -1,10 +1,11 @@
-const CACHE_NAME = 'caucasus-transfer-shell-v17';
+const CACHE_NAME = 'caucasus-transfer-shell-v18';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
   './logo.jpg',
+  './logo.jpg?v=12',
 ];
 
 self.addEventListener('install', event => {
