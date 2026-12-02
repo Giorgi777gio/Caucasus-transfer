@@ -104,10 +104,10 @@ client.auth.getSession().then(({data,error})=>{if(error){message('loginMessage',
 async function refreshAll(){clearMessage('dashboardMessage');await Promise.all([loadDrivers(),loadOrders()]);}
 async function loadDrivers(){
  const box=$('driversList');box.replaceChildren();addText(box,'p','Загружаем анкеты…').className='muted';
- const {data,error}=await client.from('drivers').select('id,name,phone,car,seats,city,status,created_at').order('created_at',{ascending:false});
+ const {data,error}=await client.from('drivers').select('id,name,phone,car,seats,city,status,created_at,driver_photo_path,vehicle_photo_path,license_front_path,license_back_path,vehicle_registration_front_path,vehicle_registration_back_path,documents_uploaded_at').order('created_at',{ascending:false});
  box.replaceChildren();if(error){addText(box,'p','Ошибка загрузки: '+error.message).className='empty';return;}
  if(!data.length){addText(box,'p','Пока нет анкет водителей.').className='empty';return;}
- data.forEach(d=>{
+ for(const d of data){
   const card=document.createElement('article');card.className='item';
   addText(card,'strong',(d.name||'Без имени')+' · '+(d.status||'без статуса'));
   addText(card,'div','Телефон: '+(d.phone||'—'));addText(card,'div','Автомобиль: '+(d.car||'—')+' · Мест: '+(d.seats||'—'));
@@ -115,8 +115,27 @@ async function loadDrivers(){
   const actions=document.createElement('div');actions.className='actions';card.appendChild(actions);
   addButton(actions,'Подтвердить','',()=>updateDriver(d.id,'approved'));
   addButton(actions,'Отклонить','danger',()=>updateDriver(d.id,'rejected'));
-  box.appendChild(card);
- });
+  const documentFields=[
+   ['Фото водителя',d.driver_photo_path],['Фото автомобиля',d.vehicle_photo_path],
+   ['Права — лицевая сторона',d.license_front_path],['Права — обратная сторона',d.license_back_path],
+   ['Техпаспорт — лицевая сторона',d.vehicle_registration_front_path],['Техпаспорт — обратная сторона',d.vehicle_registration_back_path]
+  ];
+  const docs=document.createElement('div');docs.className='documents-list';addText(docs,'strong','Документы водителя');
+  for(const [label,path] of documentFields){
+   const line=document.createElement('div');line.style.marginTop='7px';
+   if(!path){line.textContent=label+': не загружено';}
+   else {
+    const {data:signed,error:signedError}=await client.storage.from('driver-documents').createSignedUrl(path,300);
+    if(signedError){line.textContent=label+': ошибка доступа ('+signedError.message+')';}
+    else {
+     const link=document.createElement('a');link.href=signed.signedUrl;link.target='_blank';link.rel='noopener';link.textContent='Открыть: '+label;line.appendChild(link);
+     if(/\.(jpe?g|png|webp)$/i.test(path)){const img=document.createElement('img');img.src=signed.signedUrl;img.alt=label;img.loading='lazy';img.style.cssText='display:block;max-width:180px;max-height:140px;object-fit:contain;margin-top:6px;border-radius:8px';line.appendChild(img);}
+    }
+   }
+   docs.appendChild(line);
+  }
+  card.appendChild(docs);box.appendChild(card);
+ }
 }
 async function updateDriver(id,status){
  const box=$('dashboardMessage');
