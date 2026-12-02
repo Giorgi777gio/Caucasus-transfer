@@ -141,16 +141,12 @@ async function updateDriver(id,status){
  const box=$('dashboardMessage');
  message('dashboardMessage','Сохраняем статус водителя…');
  box.scrollIntoView({behavior:'smooth',block:'center'});
- const {data,error}=await client.from('drivers').update({status}).eq('id',id).select('id,status');
+ const {error}=await client.rpc('admin_set_driver_status',{p_driver_id:Number(id),p_status:status});
  if(error){
   message('dashboardMessage','Ошибка сохранения статуса: '+error.message);
   return;
  }
- if(!data||data.length===0){
-  message('dashboardMessage','Запрос выполнен, но ни одна анкета не обновлена. Проверьте права UPDATE в Supabase.');
-  return;
- }
- message('dashboardMessage','Готово! Статус водителя изменён на: '+data[0].status);
+ message('dashboardMessage','Готово! Статус водителя изменён на: '+status);
  await refreshAll();
  message('dashboardMessage','Готово! Статус водителя изменён на: '+data[0].status);
 }
