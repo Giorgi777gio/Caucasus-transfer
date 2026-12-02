@@ -187,8 +187,8 @@ function filePickerText(){
 }
 function updateFilePickerLanguage(){
  const labels=filePickerText();
- document.querySelectorAll('[data-file-picker-button]').forEach(el=>el.textContent=labels.choose);
- document.querySelectorAll('[data-file-picker-name]').forEach(el=>{const input=el.closest('.file-picker')?.querySelector('input[type="file"]');if(!input?.files?.length)el.textContent=labels.empty;});
+ document.querySelectorAll('[data-file-picker-button]').forEach(el=>{if(el.textContent!==labels.choose)el.textContent=labels.choose;});
+ document.querySelectorAll('[data-file-picker-name]').forEach(el=>{const input=el.closest('.file-picker')?.querySelector('input[type="file"]');if(!input?.files?.length&&el.textContent!==labels.empty)el.textContent=labels.empty;});
 }
 function applyLanguage(lang){
  const dict={...(translations[lang]||{}),...(dynamicTranslations[lang]||{})};
