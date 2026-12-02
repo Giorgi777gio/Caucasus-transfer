@@ -110,7 +110,7 @@ $('forgotPasswordBtn').addEventListener('click',async()=>{
  clearMessage('loginMessage');const email=$('email').value.trim();
  if(!email){message('loginMessage','Сначала укажите email.');return;}
  $('forgotPasswordBtn').disabled=true;
- const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+ const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'https://giorgi777gio.github.io/Caucasus-transfer/admin.html'});
  $('forgotPasswordBtn').disabled=false;
  if(error){message('loginMessage','Не удалось отправить письмо: '+error.message);return;}
  message('loginMessage','Письмо для восстановления отправлено. Проверьте входящие и папку «Спам».');
