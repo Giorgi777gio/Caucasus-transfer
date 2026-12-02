@@ -148,7 +148,7 @@ async function updateDriver(id,status){
  }
  message('dashboardMessage','Готово! Статус водителя изменён на: '+status);
  await refreshAll();
- message('dashboardMessage','Готово! Статус водителя изменён на: '+data[0].status);
+ message('dashboardMessage','Готово! Статус водителя изменён на: '+status);
 }
 async function loadOrders(){
  const box=$('ordersList');box.replaceChildren();addText(box,'p','Загружаем заказы…').className='muted';
