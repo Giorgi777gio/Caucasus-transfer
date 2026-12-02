@@ -29,6 +29,13 @@
 <div class="field full"><label for="driverCity">Город, где вы работаете</label><input id="driverCity" placeholder="Например, Тбилиси"></div>
 <div class="field"><label for="driverEmail">Gmail / электронная почта</label><input id="driverEmail" type="email" required autocomplete="email" placeholder="name@gmail.com"></div>
 <div class="field"><label for="driverPassword">Пароль (минимум 6 символов)</label><input id="driverPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Создайте пароль"></div>
+<div class="field"><label for="driverPhoto">Фото водителя (обязательно)</label><input id="driverPhoto" type="file" accept="image/jpeg,image/png,image/webp" required></div>
+<div class="field"><label for="vehiclePhoto">Фото автомобиля (обязательно)</label><input id="vehiclePhoto" type="file" accept="image/jpeg,image/png,image/webp" required></div>
+<div class="field"><label for="licenseFront">Водительское удостоверение — лицевая сторона</label><input id="licenseFront" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
+<div class="field"><label for="licenseBack">Водительское удостоверение — обратная сторона</label><input id="licenseBack" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
+<div class="field"><label for="registrationFront">Техпаспорт автомобиля — лицевая сторона</label><input id="registrationFront" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
+<div class="field"><label for="registrationBack">Техпаспорт автомобиля — обратная сторона</label><input id="registrationBack" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
+<p class="muted full">Каждый файл — до 10 МБ. Документы хранятся в закрытом хранилище и доступны только водителю и администратору.</p>
 </div><button type="submit">Зарегистрироваться как водитель</button></form>
 <div id="driverResult" class="notice hidden" aria-live="polite"></div>
 <div class="notice"><b>Уже зарегистрированы?</b><p class="muted">Войдите по своей электронной почте и паролю.</p>
@@ -37,7 +44,17 @@
 <div class="field"><label for="loginPassword">Пароль</label><input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Ваш пароль"></div>
 </div><button type="submit">Войти в аккаунт водителя</button></form>
 <button id="driverLogout" type="button" class="hidden">Выйти</button>
-</div></div></section><section id="driverOrdersSection" class="driver-section hidden"><div class="driver-panel"><h2>Кабинет водителя</h2><div id="driverOrdersMessage" class="notice"></div><button id="refreshOrders" type="button">Обновить заказы</button><div id="availableOrders"></div></div></section>
+</div></div></section><section id="driverOrdersSection" class="driver-section hidden"><div class="driver-panel"><h2>Кабинет водителя</h2><div id="driverOrdersMessage" class="notice"></div>
+<div class="notice"><b>Документы водителя</b><p class="muted">Если вы подтвердили email после регистрации, загрузите здесь все 6 файлов. Каждый файл — до 10 МБ.</p>
+<form id="driverDocumentsForm"><div class="driver-grid">
+<div class="field"><label for="driverPhotoLogin">Фото водителя</label><input id="driverPhotoLogin" type="file" accept="image/jpeg,image/png,image/webp" required></div>
+<div class="field"><label for="vehiclePhotoLogin">Фото автомобиля</label><input id="vehiclePhotoLogin" type="file" accept="image/jpeg,image/png,image/webp" required></div>
+<div class="field"><label for="licenseFrontLogin">Водительское удостоверение — лицевая сторона</label><input id="licenseFrontLogin" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
+<div class="field"><label for="licenseBackLogin">Водительское удостоверение — обратная сторона</label><input id="licenseBackLogin" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
+<div class="field"><label for="registrationFrontLogin">Техпаспорт — лицевая сторона</label><input id="registrationFrontLogin" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
+<div class="field"><label for="registrationBackLogin">Техпаспорт — обратная сторона</label><input id="registrationBackLogin" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
+</div><button type="submit">Загрузить документы</button></form><div id="documentsResult" class="notice hidden" aria-live="polite"></div></div>
+<button id="refreshOrders" type="button">Обновить заказы</button><div id="availableOrders"></div></div></section>
 <section id="adminSection" class="driver-section hidden"><div class="driver-panel"><h2>Панель администратора</h2><p class="muted">Заявки водителей, ожидающие подтверждения.</p><button id="refreshDrivers" type="button">Обновить список</button><div id="adminResult" class="notice hidden"></div><div id="driverApplications"></div></div></section><footer>CAUCASUS TRANSFER &amp; TOUR · Georgia</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -367,31 +384,77 @@ applicationsBox.addEventListener('click', async e => {
  const rejectId = e.target.closest('[data-reject]')?.dataset.reject;
  const id = approveId || rejectId;
  if (!id) return;
- const update = approveId ? {approved:true,status:'approved'} : {approved:false,status:'rejected'};
- const {error} = await authClient.from('drivers').update(update).eq('id',id);
+ const status = approveId ? 'approved' : 'rejected';
+ const {error} = await authClient.rpc('admin_set_driver_status',{p_driver_id:Number(id),p_status:status});
  if (error) { showAdminMessage('Не удалось изменить статус: '+error.message,true); return; }
  showAdminMessage(approveId ? 'Водитель подтверждён.' : 'Анкета отклонена.');
  await loadDriverApplications();
 });
 document.getElementById('refreshDrivers').addEventListener('click', loadDriverApplications);
+const DOCUMENT_UPLOADS = [
+ ['driver_photo_path','driverPhoto','driverPhotoLogin','driver-photo'],
+ ['vehicle_photo_path','vehiclePhoto','vehiclePhotoLogin','vehicle-photo'],
+ ['license_front_path','licenseFront','licenseFrontLogin','license-front'],
+ ['license_back_path','licenseBack','licenseBackLogin','license-back'],
+ ['vehicle_registration_front_path','registrationFront','registrationFrontLogin','registration-front'],
+ ['vehicle_registration_back_path','registrationBack','registrationBackLogin','registration-back']
+];
+function selectedDriverFiles(useLoginForm=false) {
+ return DOCUMENT_UPLOADS.map(([column,signupId,loginId,base])=>({column,base,file:document.getElementById(useLoginForm?loginId:signupId)?.files?.[0]}));
+}
+function validateDriverFiles(items) {
+ for(const item of items) {
+  if(!item.file) throw new Error('Выберите все 6 обязательных файлов документов.');
+  if(item.file.size>10*1024*1024) throw new Error('Файл «'+item.file.name+'» превышает 10 МБ.');
+  if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(item.file.type)) throw new Error('Недопустимый формат файла: '+item.file.name);
+  if(item.base.includes('photo') && item.file.type==='application/pdf') throw new Error('Фото водителя и автомобиля должны быть изображениями.');
+ }
+}
 async function ensureDriverProfile(user) {
  const m = user.user_metadata || {};
- const { data: existing, error: readError } = await authClient
-  .from('drivers').select('id,status,approved').eq('user_id', user.id).maybeSingle();
+ const { data: existing, error: readError } = await authClient.from('drivers')
+  .select('id,status,approved').eq('user_id', user.id).maybeSingle();
  if (readError) throw readError;
- if (existing) {
-  showDriverMessage('Вы вошли в аккаунт. Статус вашей анкеты: ' + (existing.status || 'ожидает подтверждения') + '.');
-  logoutButton.classList.remove('hidden');
-  return;
- }
- const { error: insertError } = await authClient.from('drivers').insert({
+ if (existing) { logoutButton.classList.remove('hidden'); return existing; }
+ const { data: inserted, error: insertError } = await authClient.from('drivers').insert({
   user_id:user.id, name:m.name || '', phone:m.phone || '', car:m.car || '',
   seats:m.seats || '', city:m.city || null, status:'pending', approved:false
- });
- if (insertError) throw insertError;
- showDriverMessage('Аккаунт подтверждён, анкета сохранена. Статус водителя: ожидает подтверждения администратора.');
- logoutButton.classList.remove('hidden');
+ }).select('id,status,approved').single();
+ if (insertError) {
+  if(insertError.code==='23505') {
+   const {data:created,error:retryError}=await authClient.from('drivers').select('id,status,approved').eq('user_id',user.id).maybeSingle();
+   if(retryError) throw retryError;
+   if(created){logoutButton.classList.remove('hidden');return created;}
+  }
+  throw insertError;
+ }
+ logoutButton.classList.remove('hidden'); return inserted;
 }
+async function uploadDriverDocuments(user, items) {
+ validateDriverFiles(items);
+ await ensureDriverProfile(user);
+ const paths={};
+ for(const item of items) {
+  const extension=(item.file.name.split('.').pop()||'file').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const path=user.id+'/'+item.base+'.'+extension;
+  const {error}=await authClient.storage.from('driver-documents').upload(path,item.file,{upsert:true,contentType:item.file.type});
+  if(error) throw error;
+  paths[item.column]=path;
+ }
+ const {error:updateError}=await authClient.from('drivers').update({...paths,documents_uploaded_at:new Date().toISOString()}).eq('user_id',user.id);
+ if(updateError) throw updateError;
+}
+document.getElementById('driverDocumentsForm').addEventListener('submit',async e=>{
+ e.preventDefault();const result=document.getElementById('documentsResult');
+ result.classList.remove('hidden');result.textContent='Проверяем и загружаем документы…';
+ const submit=e.target.querySelector('button[type="submit"]');submit.disabled=true;
+ try {
+  const {data:{user},error}=await authClient.auth.getUser();if(error)throw error;if(!user)throw new Error('Сначала войдите в аккаунт.');
+  await uploadDriverDocuments(user,selectedDriverFiles(true));
+  result.textContent='Все документы успешно загружены и сохранены в закрытом хранилище.';e.target.reset();
+ } catch(error) {console.error(error);result.textContent='Не удалось загрузить документы: '+(error.message||'ошибка');}
+ finally {submit.disabled=false;}
+});
 document.getElementById('driverForm').addEventListener('submit', async e => {
  e.preventDefault();
  const email=document.getElementById('driverEmail').value.trim();
@@ -404,16 +467,18 @@ document.getElementById('driverForm').addEventListener('submit', async e => {
   city:document.getElementById('driverCity').value.trim() || null
  };
  try {
-  showDriverMessage('Создаём аккаунт. Проверьте почту для подтверждения адреса...');
+  const signupFiles=selectedDriverFiles(false);validateDriverFiles(signupFiles);
+  showDriverMessage('Создаём аккаунт и проверяем документы...');
   const { data, error } = await authClient.auth.signUp({
    email, password,
    options:{ emailRedirectTo:window.location.origin + window.location.pathname, data:profile }
   });
   if (error) throw error;
   if (!data.session) {
-   showDriverMessage('Почти готово! Откройте письмо от Supabase на ' + email + ' и нажмите ссылку подтверждения. После подтверждения вернитесь на сайт и войдите через форму ниже.');
+   showDriverMessage('Аккаунт создан. Сначала подтвердите email по ссылке из письма. Затем войдите на сайт и повторно выберите 6 документов в кабинете водителя — загрузка станет доступна после входа.');
   } else {
-   showDriverMessage('Аккаунт создан. Загружаем вашу анкету...');
+   await uploadDriverDocuments(data.user,signupFiles);
+   showDriverMessage('Аккаунт и все 6 документов успешно сохранены. Анкета ожидает подтверждения администратора.');
   }
  } catch(error) {
   console.error(error);
@@ -429,7 +494,8 @@ document.getElementById('driverLoginForm').addEventListener('submit', async e =>
   const { data, error } = await authClient.auth.signInWithPassword({email,password});
   if (error) throw error;
   if (!data.user) throw new Error('Не удалось получить аккаунт пользователя.');
-  showDriverMessage('Вход выполнен. Загружаем вашу анкету...');
+  await ensureDriverProfile(data.user);
+  showDriverMessage('Вход выполнен. В кабинете водителя проверьте раздел «Документы водителя» и загрузите файлы.');
  } catch(error) {
   console.error(error);
   showDriverMessage('Не удалось войти: ' + (error.message || 'проверьте почту и пароль'), true);
@@ -444,7 +510,7 @@ authClient.auth.onAuthStateChange(async (event, session) => {
  loadDriverApplications().catch(error => showAdminMessage(error.message,true));
  loadDriverOrders().catch(error => { driverOrdersSection.classList.remove('hidden'); driverOrdersMessage.textContent=error.message; });
  if (event === 'SIGNED_IN' && session && session.user) {
-  try { await ensureDriverProfile(session.user); }
+  try { await ensureDriverProfile(session.user); await loadDriverOrders(); }
   catch(error) { console.error(error); showDriverMessage('Вход выполнен, но не удалось загрузить анкету: '+error.message,true); }
  }
 });
