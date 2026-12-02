@@ -1,4 +1,4 @@
-const CACHE_NAME = 'caucasus-transfer-shell-v11';
+const CACHE_NAME = 'caucasus-transfer-shell-v12';
 const APP_SHELL = [
   './',
   './index.html',
