@@ -544,13 +544,31 @@ logoutButton.addEventListener('click', async () => {
  if(error) showDriverMessage('Ошибка выхода: '+error.message,true);
  else {logoutButton.classList.add('hidden');showDriverMessage('Вы вышли из аккаунта.');}
 });
-authClient.auth.onAuthStateChange(async (event, session) => {
- loadDriverApplications().catch(error => showAdminMessage(error.message,true));
- loadDriverOrders().catch(error => { driverOrdersSection.classList.remove('hidden'); driverOrdersMessage.textContent=error.message; });
- if (event === 'SIGNED_IN' && session && session.user) {
-  try { await ensureDriverProfile(session.user); await loadDriverOrders(); }
-  catch(error) { console.error(error); showDriverMessage('Вход выполнен, но не удалось загрузить анкету: '+error.message,true); }
- }
+// Важно: обработчик Supabase Auth должен оставаться синхронным.
+// Запросы к Supabase запускаем после выхода из внутренней блокировки Auth,
+// иначе подтверждение почты/вход могут зависнуть на белом экране.
+authClient.auth.onAuthStateChange((event, session) => {
+ window.setTimeout(() => {
+  loadDriverApplications().catch(error => showAdminMessage(error.message,true));
+  if (event === 'SIGNED_OUT') {
+   driverOrdersSection.classList.add('hidden');
+   adminSection.classList.add('hidden');
+   logoutButton.classList.add('hidden');
+   return;
+  }
+  loadDriverOrders().catch(error => {
+   driverOrdersSection.classList.remove('hidden');
+   driverOrdersMessage.textContent=error.message;
+  });
+  if (event === 'SIGNED_IN' && session && session.user) {
+   ensureDriverProfile(session.user)
+    .then(() => loadDriverOrders())
+    .catch(error => {
+     console.error(error);
+     showDriverMessage('Вход выполнен, но не удалось загрузить анкету: '+error.message,true);
+    });
+  }
+ }, 0);
 });
 
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(error => console.warn('App offline support unavailable:', error))); }
