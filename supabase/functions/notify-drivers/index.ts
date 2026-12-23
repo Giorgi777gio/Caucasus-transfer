@@ -24,8 +24,9 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const orderId = Number(body.order_id);
-    if (!Number.isSafeInteger(orderId) || orderId <= 0) {
-      return new Response(JSON.stringify({ error: "Invalid order_id" }), {
+    const token = String(body.token || "");
+    if (!Number.isSafeInteger(orderId) || orderId <= 0 || !/^[0-9a-f]{64}$/.test(token)) {
+      return new Response(JSON.stringify({ error: "Invalid order reference" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -33,6 +34,15 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+
+    // Verify possession of the private customer link before dispatching anything.
+    const { data: tokenResult, error: tokenError } = await supabase
+      .rpc("get_customer_order_by_token", { p_token: token });
+    if (tokenError || Number(tokenResult?.order?.id) !== orderId) {
+      return new Response(JSON.stringify({ error: "Invalid customer order link" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const { data: order, error: orderError } = await supabase
       .from("orders")
