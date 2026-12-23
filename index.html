@@ -62,7 +62,7 @@
 <div class="field"><label for="registrationFrontLogin">Техпаспорт — лицевая сторона</label><input id="registrationFrontLogin" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
 <div class="field"><label for="registrationBackLogin">Техпаспорт — обратная сторона</label><input id="registrationBackLogin" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
 </div><button type="submit">Загрузить документы</button></form><div id="documentsResult" class="notice hidden" aria-live="polite"></div></div>
-<button id="refreshOrders" type="button">Обновить заказы</button><div id="availableOrders"></div></div></section>
+<div class="notice" id="pushNotice"><b>Уведомления о новых заказах</b><p class="muted" id="pushStatus">Разрешите уведомления, чтобы получать новые заявки, даже когда сайт закрыт.</p><button id="enablePush" type="button">Включить Push-уведомления</button></div><button id="refreshOrders" type="button">Обновить заказы</button><div id="availableOrders"></div></div></section>
 <section id="adminSection" class="driver-section hidden"><div class="driver-panel"><h2>Панель администратора</h2><p class="muted">Заявки водителей, ожидающие подтверждения.</p><button id="refreshDrivers" type="button">Обновить список</button><div id="adminResult" class="notice hidden"></div><div id="driverApplications"></div></div></section><footer>CAUCASUS TRANSFER &amp; TOUR · Georgia</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -337,6 +337,11 @@ document.getElementById('booking').addEventListener('submit',async e=>{
    });
    if(error) throw error;
    if(!orderId) throw new Error('База данных не вернула номер заказа.');
+    fetch(SUPABASE_URL+'/functions/v1/notify-drivers',{
+     method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY},
+     body:JSON.stringify({order_id:Number(orderId)})
+    }).then(async response=>{if(!response.ok)console.warn('Driver push notification was not sent:',await response.text());})
+      .catch(error=>console.warn('Driver push notification unavailable:',error));
    orderLink=new URL('./order.html',window.location.href);
    orderLink.searchParams.set('token',token);
    orderLink=orderLink.toString();
@@ -371,6 +376,43 @@ document.getElementById('booking').addEventListener('submit',async e=>{
 });
 // Регистрация и вход водителей через Supabase Auth (email + пароль).
 const authClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+const PUSH_VAPID_PUBLIC_KEY = 'BK-IEEjMSMclM7gN5De9aijiDXiRc1pKNge90tKS-VJfGoK4DLcYosaSz-3IPAReiedkD_SCS0rD5JaEiPApZrw';
+function pushKeyBytes(value) {
+ const pad='='.repeat((4-value.length%4)%4);
+ const raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));
+ return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+async function enableDriverPush() {
+ const status=document.getElementById('pushStatus');
+ const button=document.getElementById('enablePush');
+ button.disabled=true; status.textContent='Подключаем уведомления...';
+ try {
+  if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) throw new Error('Этот браузер не поддерживает Push-уведомления. Откройте сайт в Chrome.');
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted') throw new Error('Разрешение на уведомления не выдано. Разрешите уведомления для сайта в настройках Chrome.');
+  const {data:{user},error:userError}=await authClient.auth.getUser();
+  if(userError||!user) throw new Error('Сначала войдите в аккаунт водителя.');
+  const {data:driver,error:driverError}=await authClient.from('drivers').select('id,approved,status').eq('user_id',user.id).maybeSingle();
+  if(driverError||!driver||!driver.approved||driver.status!=='approved') throw new Error('Уведомления доступны только одобренным водителям.');
+  const registration=await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription) subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKeyBytes(PUSH_VAPID_PUBLIC_KEY)});
+  const json=subscription.toJSON(),endpoint=subscription.endpoint;
+  const {error:deleteError}=await authClient.from('driver_push_subscriptions').delete().eq('endpoint',endpoint);
+  if(deleteError) throw deleteError;
+  const {error:insertError}=await authClient.from('driver_push_subscriptions').insert({user_id:user.id,driver_id:driver.id,endpoint,subscription:json});
+  if(insertError) throw insertError;
+  status.textContent='Уведомления включены! Теперь новые заказы будут приходить на этот телефон.';
+  button.textContent='Уведомления включены';
+ } catch(error) {
+  console.error('Push setup failed:',error);
+  status.textContent='Не удалось включить уведомления: '+(error.message||'ошибка');
+  button.disabled=false;
+ }
+}
+document.getElementById('enablePush').addEventListener('click',enableDriverPush);
+
 const driverResult = document.getElementById('driverResult');
 const logoutButton = document.getElementById('driverLogout');
 
@@ -422,7 +464,9 @@ async function loadDriverOrders() {
  if (driverError) { driverOrdersSection.classList.remove('hidden'); driverOrdersMessage.textContent='Не удалось проверить анкету: '+driverError.message; return; }
  if (!driver) { driverOrdersSection.classList.add('hidden'); return; }
  driverOrdersSection.classList.remove('hidden');
- if (!driver.approved) {
+ const pushNotice=document.getElementById('pushNotice');
+  if(pushNotice) pushNotice.classList.toggle('hidden', !(driver.approved && driver.status==='approved'));
+  if (!driver.approved || driver.status!=='approved') {
   availableOrdersBox.innerHTML='';
   driverOrdersMessage.textContent = driver.status === 'rejected'
    ? 'Ваша анкета отклонена. Свяжитесь с администратором.'
