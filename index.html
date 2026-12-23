@@ -377,7 +377,8 @@ const officialRatesPromise = fetch('https://nbg.gov.ge/gw/api/ct/monetarypolicy/
 function formatOfferCurrencies(gel, rates) {
  const usd = Number(gel) * rates.usd.quantity / rates.usd.rate;
  const eur = Number(gel) * rates.eur.quantity / rates.eur.rate;
- return '≈ 
+ return '≈ $' + usd.toFixed(2) + ' / €' + eur.toFixed(2);
+}
 const driverOrdersSection = document.getElementById('driverOrdersSection');
 const driverOrdersMessage = document.getElementById('driverOrdersMessage');
 const availableOrdersBox = document.getElementById('availableOrders');
