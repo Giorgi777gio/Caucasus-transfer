@@ -248,13 +248,36 @@ function applyLanguage(lang){
 const languageObserver = new MutationObserver(() => applyLanguage(languageSelect.value));
 languageObserver.observe(document.body, {childList:true, subtree:true});
 
-const languageSetupVersion='3';
-if(localStorage.getItem('ct_language_setup')!==languageSetupVersion){localStorage.setItem('ct_language','ka');localStorage.setItem('ct_language_setup',languageSetupVersion);}
-const savedLanguage=localStorage.getItem('ct_language');
+function readSavedLanguage(){
+ try{return localStorage.getItem('ct_language');}
+ catch(error){console.warn('Language preference cannot be read:',error);return null;}
+}
+function saveLanguage(lang){
+ try{localStorage.setItem('ct_language',lang);return true;}
+ catch(error){console.warn('Language preference cannot be saved:',error);return false;}
+}
+const savedLanguage=readSavedLanguage();
 const initialLanguage=['ka','ru','en','ar'].includes(savedLanguage)?savedLanguage:'ka';
 languageSelect.value=initialLanguage;
 applyLanguage(initialLanguage);
-languageSelect.addEventListener('change',()=>{const status=document.getElementById('languageDiagnostic');try{localStorage.setItem('ct_language',languageSelect.value);applyLanguage(languageSelect.value);if(status)status.textContent='Событие сработало: '+languageSelect.value;}catch(error){if(status)status.textContent='Ошибка: '+(error&&error.message?error.message:String(error));console.error('Language switch failed:',error);}});if(window.addEventListener){window.addEventListener('error',event=>{const status=document.getElementById('languageDiagnostic');if(status)status.textContent='Ошибка JavaScript: '+(event.message||'неизвестная ошибка');});}
+languageSelect.addEventListener('change',()=>{
+ const lang=languageSelect.value;
+ const status=document.getElementById('languageDiagnostic');
+ try{
+  applyLanguage(lang);
+  const saved=saveLanguage(lang);
+  if(status)status.textContent=saved?'Язык изменён: '+lang:'Язык изменён до обновления: '+lang;
+ }catch(error){
+  if(status)status.textContent='Ошибка перевода: '+(error&&error.message?error.message:String(error));
+  console.error('Language switch failed:',error);
+ }
+});
+if(window.addEventListener){
+ window.addEventListener('error',event=>{
+  const status=document.getElementById('languageDiagnostic');
+  if(status)status.textContent='Ошибка JavaScript: '+(event.message||'неизвестная ошибка');
+ });
+}
 
 let mode='offers';const routeSelect=document.getElementById('route');const fareBox=document.getElementById('fare');const fromInput=document.getElementById('from');const toInput=document.getElementById('to');function updateFare(){const lang=languageSelect.value;const opt=routeSelect.options[routeSelect.selectedIndex];if(opt&&opt.dataset.price){fareBox.textContent=(lang==='ka'?'სავარაუდო ღირებულება: ':lang==='en'?'Estimated price: ':'Ориентировочная стоимость: ')+opt.dataset.price+' ₾';fromInput.value=opt.dataset.from;toInput.value=opt.dataset.to;}else{fareBox.textContent=lang==='ka'?'სხვა მარშრუტის ფასი დაზუსტდება განაცხადის დადასტურებისას.':lang==='en'?'The price for other routes will be confirmed with your request.':'Для другого маршрута стоимость уточняется при подтверждении заявки.';}}routeSelect.addEventListener('change',updateFare);[fromInput,toInput].forEach(input=>input.addEventListener('input',()=>{if(routeSelect.value){routeSelect.value='';fareBox.textContent=languageSelect.value==='ka'?'მარშრუტი ხელით შეიცვალა. ფასი დაზუსტდება.':languageSelect.value==='en'?'Route changed manually. Price to be confirmed.':'Маршрут изменён вручную. Стоимость уточняется.';}}));document.querySelectorAll('.mode').forEach(el=>el.addEventListener('click',()=>{document.querySelectorAll('.mode').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');mode=el.dataset.mode;}));
 
