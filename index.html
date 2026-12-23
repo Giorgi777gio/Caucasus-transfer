@@ -312,29 +312,61 @@ document.getElementById('booking').addEventListener('submit',async e=>{
  };
  let old=JSON.parse(localStorage.getItem('ct_requests')||'[]');
  old.push(d);localStorage.setItem('ct_requests',JSON.stringify(old));
- const message='Новая заявка — Caucasus Transfer\\n'+'Откуда: '+d.from+'\\nКуда: '+d.to+'\\nСтоимость: '+(price===null?'По согласованию':price+' ₾')+'\\nДата: '+d.date+'\\nВремя: '+d.time+'\\nПассажиры: '+d.pax+'\\nАвтомобиль: '+d.vehicle+'\\nСпособ: '+(d.mode==='offers'?'Предложения водителей':'Фиксированная цена')+'\\nТелефон клиента: '+d.contact+'\\nПожелания: '+(d.notes||'нет');
- const waUrl='https://wa.me/995599155166?text='+encodeURIComponent(message);
  const result=document.getElementById('result');result.classList.remove('hidden');
- // Открываем WhatsApp сразу, чтобы браузер не заблокировал окно после сетевого запроса.
- window.open(waUrl,'_blank');
- result.textContent='Отправляем заявку в систему... WhatsApp также открыт — нажмите там «Отправить».';
+ result.textContent='Сохраняем заявку...';
+ // Reserve a tab synchronously so the browser does not block WhatsApp after the database request.
+ const waTab=window.open('about:blank','_blank');
  try{
-  await saveToSupabase('orders',{
-   customer_phone:d.contact,
-   from_location:d.from,
-   to_location:d.to,
-   travel_date:d.date,
-   travel_time:d.time,
-   passengers:Number(d.pax),
-   vehicle:d.vehicle,
-   price:mode==='fixed'?price:null,
-   notes:d.notes||null,
-   status:'open'
-  });
-  result.textContent='Заявка сохранена в системе Caucasus Transfer. Для уведомления нажмите «Отправить» в WhatsApp.';
+  let orderLink='';
+  if(d.mode==='offers'){
+   if(!window.crypto || !window.crypto.getRandomValues) throw new Error('Безопасная генерация ссылки недоступна в этом браузере. Обновите страницу и попробуйте снова.');
+   const tokenBytes=new Uint8Array(32);
+   window.crypto.getRandomValues(tokenBytes);
+   const token=Array.from(tokenBytes,b=>b.toString(16).padStart(2,'0')).join('');
+   const {data:orderId,error}=await authClient.rpc('create_customer_order',{
+    p_token:token,
+    p_customer_phone:d.contact,
+    p_from_location:d.from,
+    p_to_location:d.to,
+    p_travel_date:d.date,
+    p_travel_time:d.time,
+    p_passengers:Number(d.pax),
+    p_vehicle:d.vehicle,
+    p_price:null,
+    p_notes:d.notes||null
+   });
+   if(error) throw error;
+   if(!orderId) throw new Error('База данных не вернула номер заказа.');
+   orderLink=new URL('./order.html',window.location.href);
+   orderLink.searchParams.set('token',token);
+   orderLink=orderLink.toString();
+  }else{
+   await saveToSupabase('orders',{
+    customer_phone:d.contact,
+    from_location:d.from,
+    to_location:d.to,
+    travel_date:d.date,
+    travel_time:d.time,
+    passengers:Number(d.pax),
+    vehicle:d.vehicle,
+    price:price,
+    notes:d.notes||null,
+    status:'open'
+   });
+  }
+  const message='Новая заявка — Caucasus Transfer\\n'+'Откуда: '+d.from+'\\nКуда: '+d.to+'\\nСтоимость: '+(d.mode==='fixed'&&price!==null?price+' ₾':'Предложения водителей')+'\\nДата: '+d.date+'\\nВремя: '+d.time+'\\nПассажиры: '+d.pax+'\\nАвтомобиль: '+d.vehicle+'\\nСпособ: '+(d.mode==='offers'?'Предложения водителей':'Фиксированная цена')+'\\nТелефон клиента: '+d.contact+'\\nПожелания: '+(d.notes||'нет')+(orderLink?'\\nСсылка клиента для просмотра предложений и выбора водителя: '+orderLink:'');
+  const waUrl='https://wa.me/995599155166?text='+encodeURIComponent(message);
+  if(waTab) waTab.location.href=waUrl;
+  else window.location.href=waUrl;
+  if(orderLink){
+   result.innerHTML='Заявка сохранена! Ссылка для просмотра предложений и выбора водителя: <a href="'+orderLink.replace(/&/g,'&amp;')+'" target="_blank" rel="noopener">Открыть заказ</a>. WhatsApp открыт — нажмите там «Отправить».';
+  }else{
+   result.textContent='Заявка сохранена в системе Caucasus Transfer. WhatsApp открыт — нажмите там «Отправить».';
+  }
  }catch(error){
   console.error(error);
-  result.textContent='Не удалось сохранить заявку в системе. WhatsApp открыт — нажмите «Отправить», чтобы мы получили заявку. Ошибка: '+error.message;
+  if(waTab) waTab.close();
+  result.textContent='Не удалось сохранить заявку в системе. WhatsApp не был отправлен. Ошибка: '+(error.message||'ошибка сервера');
  }
 });
 // Регистрация и вход водителей через Supabase Auth (email + пароль).
