@@ -339,7 +339,7 @@ document.getElementById('booking').addEventListener('submit',async e=>{
    if(!orderId) throw new Error('База данных не вернула номер заказа.');
     fetch(SUPABASE_URL+'/functions/v1/notify-drivers',{
      method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY},
-     body:JSON.stringify({order_id:Number(orderId)})
+     body:JSON.stringify({order_id:Number(orderId),token})
     }).then(async response=>{if(!response.ok)console.warn('Driver push notification was not sent:',await response.text());})
       .catch(error=>console.warn('Driver push notification unavailable:',error));
    orderLink=new URL('./order.html',window.location.href);
