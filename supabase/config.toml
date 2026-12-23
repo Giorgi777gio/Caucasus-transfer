@@ -1,0 +1,2 @@
+[functions.notify-drivers]
+verify_jwt = false
