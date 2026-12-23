@@ -354,7 +354,7 @@ document.getElementById('booking').addEventListener('submit',async e=>{
     status:'open'
    });
   }
-  const message='Новая заявка — Caucasus Transfer\\n'+'Откуда: '+d.from+'\\nКуда: '+d.to+'\\nСтоимость: '+(d.mode==='fixed'&&price!==null?price+' ₾':'Предложения водителей')+'\\nДата: '+d.date+'\\nВремя: '+d.time+'\\nПассажиры: '+d.pax+'\\nАвтомобиль: '+d.vehicle+'\\nСпособ: '+(d.mode==='offers'?'Предложения водителей':'Фиксированная цена')+'\\nТелефон клиента: '+d.contact+'\\nПожелания: '+(d.notes||'нет')+(orderLink?'\\nСсылка клиента для просмотра предложений и выбора водителя: '+orderLink:'');
+  const message='Новая заявка — Caucasus Transfer\n'+'Откуда: '+d.from+'\nКуда: '+d.to+'\nСтоимость: '+(d.mode==='fixed'&&price!==null?price+' ₾':'Предложения водителей')+'\nДата: '+d.date+'\nВремя: '+d.time+'\nПассажиры: '+d.pax+'\nАвтомобиль: '+d.vehicle+'\nСпособ: '+(d.mode==='offers'?'Предложения водителей':'Фиксированная цена')+'\nТелефон клиента: '+d.contact+'\nПожелания: '+(d.notes||'нет')+(orderLink?'\nСсылка клиента для просмотра предложений и выбора водителя: '+orderLink:'');
   const waUrl='https://wa.me/995599155166?text='+encodeURIComponent(message);
   if(waTab) waTab.location.href=waUrl;
   else window.location.href=waUrl;
